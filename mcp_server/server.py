@@ -67,6 +67,7 @@ def create_mcp_asgi_app(*, init_database: bool = True) -> Starlette:
     async def lifespan(_app: Starlette):
         if init_database:
             settings = get_settings()
+            settings.validate_runtime_security()
             init_db()
             if settings.auto_seed_on_startup:
                 with SessionLocal() as db:

@@ -103,7 +103,15 @@ $env:PYTHONPATH="backend"
 
 ## Running the Servers
 
-### A. Twiggy Commerce API (FastAPI — port `8000`)
+### Single-Command Startup (Recommended)
+
+```powershell
+.\scripts\start_dev.ps1
+```
+
+This creates `backend/.env` with a fresh random secret (if missing) and starts both servers in separate PowerShell windows.
+
+### Manual Startup — A. Twiggy Commerce API (FastAPI — port `8000`)
 
 ```powershell
 .\.venv\Scripts\uvicorn.exe app.main:app --app-dir backend --reload --host 127.0.0.1 --port 8000
@@ -113,7 +121,7 @@ $env:PYTHONPATH="backend"
 - Swagger UI: `http://127.0.0.1:8000/docs`
 - ReDoc: `http://127.0.0.1:8000/redoc`
 
-### B. Twiggy MCP Server (Streamable HTTP — port `8001`)
+### Manual Startup — B. Twiggy MCP Server (Streamable HTTP — port `8001`)
 
 ```powershell
 .\.venv\Scripts\uvicorn.exe mcp_server.server:app --host 127.0.0.1 --port 8001
@@ -121,6 +129,32 @@ $env:PYTHONPATH="backend"
 
 - MCP endpoint: `http://127.0.0.1:8001/mcp` (requires `Authorization: Bearer <USER_JWT>`)
 - MCP health check: `http://127.0.0.1:8001/health`
+
+---
+
+## REST API Endpoints (15 Paths / 19 Operations)
+
+| Method | Path | Auth | Purpose |
+| --- | --- | --- | --- |
+| `GET` | `/api/health` | Public | API status, DB connectivity & catalog counts |
+| `POST` | `/api/auth/signup` | Public | Register account + dietary profile, return JWT |
+| `POST` | `/api/auth/login` | Public | Authenticate and return Bearer JWT |
+| `GET` | `/api/profile` | Bearer | Get current user's profile & constraints |
+| `PUT` | `/api/profile` | Bearer | Update profile (invalidates active order previews) |
+| `GET` | `/api/restaurants` | Public | Paginated search & DB-level filtering |
+| `GET` | `/api/restaurants/{restaurant_id}` | Public | Restaurant detail with veg/jain availability |
+| `GET` | `/api/restaurants/{restaurant_id}/menu` | Public | Paginated, filtered menu for a restaurant |
+| `GET` | `/api/cart` | Bearer | Server-calculated cart, GST, fee, ETA & warnings |
+| `POST` | `/api/cart/items` | Bearer | Add/set/remove dish (enforces safety checks) |
+| `PUT` | `/api/cart/items/{item_id}` | Bearer | Update line item quantity (`0` removes) |
+| `DELETE` | `/api/cart/items/{item_id}` | Bearer | Remove a dish from current user's cart |
+| `DELETE` | `/api/cart` | Bearer | Clear current user's cart |
+| `POST` | `/api/orders/preview` | Bearer | Create bound, single-use, expiring confirmation ID |
+| `POST` | `/api/orders` | Bearer | Place order with valid confirmation (+ >₹2,000 flag) |
+| `GET` | `/api/orders` | Bearer | List current user's order history |
+| `GET` | `/api/orders/{order_id}` | Bearer | Track owned order, ETA & status history |
+| `POST` | `/api/orders/{order_id}/advance-status` | Bearer | Advance simulated delivery lifecycle one step |
+| `POST` | `/api/orders/{order_id}/cancel` | Bearer | Cancel eligible order (`PLACED` / `ACCEPTED`) |
 
 ---
 
@@ -188,7 +222,12 @@ Pass `Authorization: Bearer $TOKEN` on protected REST routes and on every `/mcp`
 .\.venv\Scripts\python.exe -m pytest backend\tests -v
 ```
 
-Latest verified result: **21 passed** (`test_day1.py`: 11, `test_day2.py`: 8, `test_day3_mcp.py`: 2 including live HTTP MCP workflow & cross-user isolation).
+Latest verified result: **26 passed, 0 failed** (`test_day1.py`: 11, `test_day2.py`: 8, `test_day3_mcp.py`: 2, `test_integration_and_security.py`: 5).
+
+Verification reports:
+- [DAY1_VERIFICATION.md](DAY1_VERIFICATION.md)
+- [DAY2_VERIFICATION.md](DAY2_VERIFICATION.md)
+- [DAY3_VERIFICATION.md](DAY3_VERIFICATION.md)
 
 ---
 

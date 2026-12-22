@@ -54,6 +54,7 @@ def _apply_dish_filters(
     veg_type: str | None = None,
     veg_only: bool = False,
     jain_only: bool = False,
+    allow_nonveg: bool = True,
     max_price_paise: int | None = None,
     min_spice: int | None = None,
     max_spice: int | None = None,
@@ -74,6 +75,8 @@ def _apply_dish_filters(
         stmt = stmt.where(Dish.veg_type == "veg")
     if jain_only:
         stmt = stmt.where((Dish.veg_type == "veg") & (Dish.jain_friendly.is_(True)))
+    if not allow_nonveg:
+        stmt = stmt.where(Dish.veg_type.in_(["veg", "egg"]))
     if max_price_paise is not None:
         stmt = stmt.where(Dish.price_paise <= max_price_paise)
     if min_spice is not None:
@@ -210,6 +213,7 @@ def list_restaurants(
     min_rating: float | None = None,
     veg_only: bool = False,
     jain_only: bool = False,
+    allow_nonveg: bool = True,
     max_price: float | None = None,
     min_spice: int | None = None,
     max_spice: int | None = None,
@@ -243,6 +247,7 @@ def list_restaurants(
         [
             veg_only,
             jain_only,
+            not allow_nonveg,
             max_price_paise is not None,
             min_spice is not None,
             max_spice is not None,
@@ -258,6 +263,7 @@ def list_restaurants(
             query=query,
             veg_only=veg_only,
             jain_only=jain_only,
+            allow_nonveg=allow_nonveg,
             max_price_paise=max_price_paise,
             min_spice=min_spice,
             max_spice=max_spice,
@@ -272,6 +278,7 @@ def list_restaurants(
                 select(Dish.id).where(Dish.restaurant_id == Restaurant.id),
                 veg_only=veg_only,
                 jain_only=jain_only,
+                allow_nonveg=allow_nonveg,
                 max_price_paise=max_price_paise,
                 min_spice=min_spice,
                 max_spice=max_spice,
@@ -294,6 +301,7 @@ def list_restaurants(
             select(Dish.id).where(Dish.restaurant_id == Restaurant.id),
             veg_only=veg_only,
             jain_only=jain_only,
+            allow_nonveg=allow_nonveg,
             max_price_paise=max_price_paise,
             min_spice=min_spice,
             max_spice=max_spice,
@@ -324,6 +332,7 @@ def list_restaurants(
                 prep_stmt,
                 veg_only=veg_only,
                 jain_only=jain_only,
+                allow_nonveg=allow_nonveg,
                 max_price_paise=max_price_paise,
                 min_spice=min_spice,
                 max_spice=max_spice,
@@ -389,6 +398,7 @@ def list_restaurants(
                 query=query if query and query.strip().lower() not in rest.name.lower() else None,
                 veg_only=veg_only,
                 jain_only=jain_only,
+                allow_nonveg=allow_nonveg,
                 max_price_paise=max_price_paise,
                 min_spice=min_spice,
                 max_spice=max_spice,
@@ -467,6 +477,7 @@ def get_restaurant_menu(
     veg_type: str | None = None,
     veg_only: bool = False,
     jain_only: bool = False,
+    allow_nonveg: bool = True,
     max_price: float | None = None,
     min_spice: int | None = None,
     max_spice: int | None = None,
@@ -489,6 +500,7 @@ def get_restaurant_menu(
         veg_type=veg_type,
         veg_only=veg_only,
         jain_only=jain_only,
+        allow_nonveg=allow_nonveg,
         max_price_paise=max_price_paise,
         min_spice=min_spice,
         max_spice=max_spice,

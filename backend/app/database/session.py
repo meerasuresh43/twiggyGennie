@@ -37,7 +37,7 @@ def build_engine(database_url: str) -> Engine:
 
 
 settings = get_settings()
-engine: Engine = build_engine(settings.database_url)
+engine: Engine = build_engine(settings.resolved_database_url)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)
 
 

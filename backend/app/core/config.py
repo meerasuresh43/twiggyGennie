@@ -72,8 +72,35 @@ class Settings(BaseSettings):
         return path
 
     @property
+    def resolved_database_url(self) -> str:
+        """Resolve relative SQLite URLs against backend/ so API and MCP share one DB.
+
+        Prevents split-brain DB files when uvicorn is launched from repo root vs backend/.
+        """
+        url = self.database_url
+        if url.startswith("sqlite:///") and ":memory:" not in url:
+            raw_path = url.removeprefix("sqlite:///")
+            path = Path(raw_path)
+            if not path.is_absolute():
+                path = (REPO_ROOT / "backend" / path).resolve()
+            return f"sqlite:///{path.as_posix()}"
+        return url
+
+    @property
     def is_production(self) -> bool:
         return self.app_env.lower() == "production"
+
+    def validate_runtime_security(self) -> None:
+        """Refuse to start in production with a default or weak JWT secret."""
+        if self.is_production and (
+            len(self.jwt_secret_key.strip()) < 32
+            or "CHANGE_ME" in self.jwt_secret_key
+            or "insecure" in self.jwt_secret_key.lower()
+        ):
+            raise RuntimeError(
+                "Insecure JWT_SECRET_KEY detected in production. "
+                "Set a strong random secret (>= 32 chars) in environment variables."
+            )
 
 
 @lru_cache(maxsize=1)

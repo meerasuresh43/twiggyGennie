@@ -158,3 +158,41 @@ def constraints_hash_for_profile(profile: UserProfile | None, delivery_address: 
         "city": (profile.city if profile else "").strip().lower(),
     }
     return sha256_hex(json.dumps(payload, sort_keys=True))
+
+
+@dataclass(frozen=True)
+class CartSafetyReport:
+    """Aggregated safety check result for an entire cart."""
+
+    is_safe: bool
+    item_results: dict[str, SafetyCheckResult] = field(default_factory=dict)
+    issues: list[str] = field(default_factory=list)
+
+
+def validate_cart_safety(
+    user_profile: UserProfile | None,
+    cart_items: Iterable,
+    *,
+    restaurant: Restaurant | None = None,
+) -> CartSafetyReport:
+    """Validate every item in a cart against restaurant status, availability, diet, and allergens."""
+    item_results: dict[str, SafetyCheckResult] = {}
+    issues: list[str] = []
+
+    if restaurant is not None and not restaurant.is_open:
+        issues.append(
+            f"Restaurant '{restaurant.name}' is currently closed. Checkout is blocked until it reopens."
+        )
+
+    for item in cart_items:
+        result = is_dish_allowed(user_profile, item.dish, restaurant=restaurant)
+        item_results[item.dish_id] = result
+        if not result.allowed and result.reason:
+            if result.code != "RESTAURANT_CLOSED" or not issues:
+                issues.append(result.reason)
+
+    return CartSafetyReport(
+        is_safe=(len(issues) == 0),
+        item_results=item_results,
+        issues=issues,
+    )

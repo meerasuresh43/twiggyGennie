@@ -77,6 +77,7 @@ def register_tools(mcp: FastMCP) -> None:
                 effective_city = city.strip() if city and city.strip() else profile.city
                 effective_veg = veg_only or profile.diet == "veg"
                 effective_jain = jain_only or profile.diet == "jain"
+                effective_allow_nonveg = profile.diet == "nonveg"
                 combined_allergens = normalize_allergens(
                     list(profile.allergens or []) + list(exclude_allergens or [])
                 )
@@ -90,6 +91,7 @@ def register_tools(mcp: FastMCP) -> None:
                     min_rating=min_rating,
                     veg_only=effective_veg,
                     jain_only=effective_jain,
+                    allow_nonveg=effective_allow_nonveg,
                     max_price=max_price_rupees,
                     min_spice=min_spice,
                     max_spice=max_spice,

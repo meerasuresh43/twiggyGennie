@@ -16,7 +16,7 @@ from app.models.user import User, UserProfile
 from app.schemas.cart import CartItemAddRequest, CartItemOut, CartOut
 from app.services.auth_service import get_or_create_profile, invalidate_user_previews
 from app.services.pricing_service import calculate_price_breakdown
-from app.services.safety_service import assert_dish_allowed, is_dish_allowed
+from app.services.safety_service import assert_dish_allowed, validate_cart_safety
 from app.utils.geo import calculate_eta_minutes
 from app.utils.money import paise_to_inr_str, paise_to_rupees_float
 
@@ -79,27 +79,21 @@ def build_cart_response(db: Session, user: User, cart: Cart | None = None) -> Ca
         )
 
     restaurant = db.get(Restaurant, active_cart.restaurant_id) if active_cart.restaurant_id else None
+    safety_report = validate_cart_safety(profile, active_cart.items, restaurant=restaurant)
     item_outputs: list[CartItemOut] = []
-    validation_warnings: list[str] = []
+    validation_warnings: list[str] = list(safety_report.issues)
     subtotal_paise = 0
     max_prep = 0
     total_qty = 0
 
-    if restaurant is not None and not restaurant.is_open:
-        validation_warnings.append(
-            f"Restaurant '{restaurant.name}' is currently closed. Checkout is blocked until it reopens."
-        )
-
     for item in active_cart.items:
         dish = item.dish
-        safety = is_dish_allowed(profile, dish, restaurant=restaurant)
+        safety = safety_report.item_results[item.dish_id]
         line_total = dish.price_paise * item.quantity
         subtotal_paise += line_total
         total_qty += item.quantity
         if dish.prep_minutes > max_prep:
             max_prep = dish.prep_minutes
-        if not safety.allowed and safety.reason:
-            validation_warnings.append(safety.reason)
 
         item_outputs.append(
             CartItemOut(

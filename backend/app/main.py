@@ -19,6 +19,7 @@ from app.routers import auth, cart, health, orders, restaurants
 async def lifespan(_app: FastAPI):
     """Initialize DB tables and idempotently seed dataset on startup."""
     settings = get_settings()
+    settings.validate_runtime_security()
     init_db()
     if settings.auto_seed_on_startup:
         with SessionLocal() as db:
