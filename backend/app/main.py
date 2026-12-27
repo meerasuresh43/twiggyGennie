@@ -12,7 +12,7 @@ from app.core.errors import register_exception_handlers
 from app.database.init_db import init_db
 from app.database.seed import seed_database
 from app.database.session import SessionLocal
-from app.routers import auth, cart, health, orders, restaurants
+from app.routers import auth, cart, health, orders, restaurants, recommendations
 
 
 @asynccontextmanager
@@ -61,6 +61,7 @@ def create_app() -> FastAPI:
     app.include_router(restaurants.router, prefix=prefix)
     app.include_router(cart.router, prefix=prefix)
     app.include_router(orders.router, prefix=prefix)
+    app.include_router(recommendations.router, prefix=prefix)
 
     return app
 

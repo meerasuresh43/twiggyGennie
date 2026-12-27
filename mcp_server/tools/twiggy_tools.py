@@ -167,6 +167,9 @@ def register_tools(mcp: FastMCP) -> None:
             db, user = open_db_and_user()
             try:
                 profile = get_or_create_profile(db, user)
+                combined_allergens = normalize_allergens(
+                    list(profile.allergens or []) + list(exclude_allergens or [])
+                )
                 menu = catalog_service.get_restaurant_menu(
                     db,
                     restaurant_id,
@@ -192,7 +195,7 @@ def register_tools(mcp: FastMCP) -> None:
                             profile,
                             dish_obj,
                             restaurant=rest_obj,
-                            extra_excluded_allergens=exclude_allergens,
+                            extra_excluded_allergens=combined_allergens,
                         )
                         d_dict["is_eligible_for_user"] = safety.allowed
                         d_dict["eligibility_reason"] = safety.reason
